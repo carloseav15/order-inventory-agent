@@ -1,0 +1,25 @@
+[project]
+name = "order-inventory-agent"
+version = "0.1.0"
+description = "A small, read-only AI agent that answers order and inventory questions from a database."
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic-settings",
+    "ibm-watsonx-ai",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "ruff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
