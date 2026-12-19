@@ -1,0 +1,9 @@
+# The CLI uploads local files that git ignores, so private ones are listed here too.
+.env*
+*.local.md
+*.db
+.venv
+.pytest_cache
+.ruff_cache
+__pycache__
+tests
