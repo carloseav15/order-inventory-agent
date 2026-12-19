@@ -96,7 +96,7 @@ class Agent:
             if not records:
                 return AgentAnswer(outcome="no_data", answer=NO_DATA, sources=[], tool_calls=trace)
 
-            answer = (message.get("content") or "").translate(PLAIN_CHARACTERS).strip()
+            answer = clean(message.get("content") or "")
             if sources := find_sources(answer, question, records):
                 return AgentAnswer(
                     outcome="answered", answer=answer, sources=sources, tool_calls=trace
@@ -120,6 +120,11 @@ class Agent:
         call.matches = result["total_matches"]
         records.extend(record for record in result["records"] if record not in records)
         return result
+
+
+def clean(text: str) -> str:
+    """Use plain characters, and write citations such as 【SO-1001】 as (SO-1001)."""
+    return re.sub(r"\s*【(.*?)】", r" (\1)", text.translate(PLAIN_CHARACTERS)).strip()
 
 
 def find_sources(answer: str, question: str, records: list[dict]) -> list[dict]:

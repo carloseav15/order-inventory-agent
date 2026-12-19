@@ -1,6 +1,6 @@
 import json
 
-from app.agent import MAX_MODEL_CALLS, Agent
+from app.agent import MAX_MODEL_CALLS, Agent, clean
 from tests.conftest import ScriptedModel, calls, says
 
 
@@ -94,3 +94,7 @@ def test_typographic_hyphens_do_not_hide_ids(toolbox):
 
     wrong = says("SO\u20114242 has shipped, like SO-1002.")
     assert Agent(ScriptedModel(lookup, wrong, wrong), toolbox).ask("?").outcome == "unverified"
+
+
+def test_citation_brackets_become_parentheses():
+    assert clean("It has shipped【SO\u20111002】.") == "It has shipped (SO-1002)."

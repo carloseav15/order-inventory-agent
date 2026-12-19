@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     watsonx_model_id: str = "ibm/granite-4-h-small"
     database_path: Path = Path("demo.db")
 
+    questions_per_visitor_hour: int = 15
+    questions_per_day: int = 60
+    # Turn on only behind a proxy that sets X-Forwarded-For itself; otherwise it can be faked.
+    trust_forwarded_for: bool = False
+
     @property
     def missing_credentials(self) -> list[str]:
         """Names of the variables the chosen provider still needs."""

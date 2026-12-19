@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Order and Inventory Agent</title>
+    <meta name="description" content="Ask about orders and stock, and see the records behind each answer.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Ask about orders and stock</h1>
+      <p>
+        An AI agent looks up the answer in the database of Harbor &amp; Pine Supply, a fictional
+        wholesaler, and shows the records it used.
+      </p>
+    </header>
+
+    <main>
+      <form id="ask-form">
+        <label for="question">Your question</label>
+        <div class="ask-row">
+          <input id="question" name="question" required minlength="3" maxlength="500"
+                 autocomplete="off" placeholder="Which orders are delayed?">
+          <button type="submit">Ask</button>
+        </div>
+      </form>
+
+      <section class="examples" aria-label="Example questions">
+        <button type="button">Which orders are delayed, and why?</button>
+        <button type="button">Can SO-1005 ship from a single warehouse?</button>
+        <button type="button">What is low on stock in the EAST warehouse?</button>
+        <button type="button">Where is order SO-9999?</button>
+      </section>
+
+      <p id="status" role="status"></p>
+
+      <article id="result" hidden>
+        <p id="asked"></p>
+        <div id="answer"></div>
+
+        <section id="sources-section">
+          <h2>Records behind this answer</h2>
+          <div id="sources"></div>
+        </section>
+
+        <section id="steps-section">
+          <h2>What the agent looked up</h2>
+          <ol id="steps"></ol>
+        </section>
+      </article>
+    </main>
+
+    <footer>
+      <p>All data is invented. Answers are written by AI, so compare them with the records.
+        <a href="/docs">API documentation</a></p>
+    </footer>
+  </body>
+</html>

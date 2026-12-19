@@ -12,7 +12,7 @@ All data is invented. Harbor & Pine Supply is a fictional wholesaler, and this i
 
 ```mermaid
 flowchart LR
-    U[Question] --> API[FastAPI /ask]
+    U[Web page] --> API[FastAPI /ask]
     API --> A[Agent loop]
     A <--> M[Language model]
     A --> T[Read-only tools]
@@ -50,7 +50,7 @@ To use watsonx instead, set `LLM_PROVIDER=watsonx` and fill in these values:
 
 The watsonx connection is written against the official SDK but has not been tested with a live account yet. Any model you choose must support tool calling.
 
-Open <http://127.0.0.1:8000/docs> to try it in the browser, or use the command line:
+Open <http://127.0.0.1:8000> to ask questions on the web page. Select an ID in an answer to highlight its record. The API documentation is at `/docs`, and the command line works too:
 
 ```bash
 curl http://127.0.0.1:8000/ask \
@@ -113,7 +113,7 @@ uv run pytest
 uv run ruff check .
 ```
 
-The tests replace the model with a scripted one, so they need no API key, network or credits. They cover the queries, the agent loop, the answer check, the Groq connection and the API errors. They do not measure how well a real model picks tools or words its answers.
+The tests replace the model with a scripted one, so they need no API key, network or credits. They cover the queries, the agent loop, the answer check, the usage limits, the Groq connection and the API errors. The web page was checked by hand. They do not measure how well a real model picks tools or words its answers.
 
 ## What testing with a real model changed
 
@@ -127,6 +127,7 @@ The tests replace the model with a scripted one, so they need no API key, networ
 - **The database is opened as read-only.** Even a faulty query could not change data.
 - **Unsupported answers are not shown.** If nothing was looked up or nothing matched, the user gets a fixed message instead of the model's text.
 - **The loop has a limit.** A question can use at most six model calls, which also limits its cost.
+- **Model output is shown as text, never as HTML.** A strange answer cannot run code on the page.
 - **The provider can be changed.** Only `app/llm.py` knows about Groq and watsonx. The rest of the code does not depend on either.
 - **No agent framework.** With two tools, a short loop is easier to read, test and explain.
 
@@ -136,13 +137,15 @@ The tests replace the model with a scripted one, so they need no API key, networ
 - Each question is independent. The agent does not remember earlier ones.
 - A lookup returns at most 20 records. The model is told when there are more.
 - It was tried by hand with about 15 different questions. That is not a measure of accuracy.
-- There is no login or rate limiting. Add both before exposing it to a network.
+- There is no login. Each visitor can ask 15 questions an hour, and everyone together 60 a day. Change this with `QUESTIONS_PER_VISITOR_HOUR` and `QUESTIONS_PER_DAY`.
+- Those counts are kept in memory. They reset on restart and are not shared between server instances, so the provider's own quota is the final limit.
+- Behind a proxy, visitors are only told apart if `TRUST_FORWARDED_FOR=true`. Use it only if the proxy sets that header itself.
 - SQLite with a small sample stands in for a company database.
 
 ## Next steps for production
 
 1. Build a set of real questions with expected answers, and measure accuracy before changing the prompt or model.
-2. Add login and limit each user to the data they may see.
+2. Add login, limit each user to the data they may see, and keep usage counts in a shared store.
 3. Record latency, token use and outcomes for each question.
 4. Connect to PostgreSQL through a read-only database user.
 
@@ -153,6 +156,8 @@ The tests replace the model with a scripted one, so they need no API key, networ
 | `app/main.py` | HTTP API |
 | `app/agent.py` | Agent loop and answer check |
 | `app/tools.py` | The two tools and their queries |
+| `app/limits.py` | Usage limits |
+| `app/static/` | Web page in HTML, CSS and JavaScript |
 | `app/llm.py` | Groq and watsonx connections |
 | `app/config.py` | Settings |
 | `app/seed.py` | Invented data |
