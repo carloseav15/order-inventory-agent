@@ -40,7 +40,7 @@ uv run uvicorn app.main:app
 
 Before starting the server, set `GROQ_API_KEY` in `.env`.
 
-To use watsonx instead, set `LLM_PROVIDER=watsonx` and fill in these values:
+To use watsonx instead, run `uv sync --extra watsonx`, set `LLM_PROVIDER=watsonx` and fill in these values:
 
 | Variable | Where to find it |
 |---|---|

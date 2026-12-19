@@ -8,9 +8,11 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "pydantic-settings",
-    "ibm-watsonx-ai",
     "groq>=1.7.0",
 ]
+
+[project.optional-dependencies]
+watsonx = ["ibm-watsonx-ai"]
 
 [dependency-groups]
 dev = ["pytest", "httpx", "ruff"]
@@ -24,3 +26,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.vercel]
+entrypoint = "app.main:app"
+
+[tool.vercel.scripts]
+build = "python -m app.seed"

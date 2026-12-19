@@ -49,6 +49,7 @@ class GroqModel:
 class WatsonxModel:
     def __init__(self, settings: Settings) -> None:
         # Imported here because the SDK is slow to load and only this class needs it.
+        # Install it with `uv sync --extra watsonx`.
         from ibm_watsonx_ai import Credentials
         from ibm_watsonx_ai.foundation_models import ModelInference
 

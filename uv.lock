@@ -418,9 +418,13 @@ source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "groq" },
-    { name = "ibm-watsonx-ai" },
     { name = "pydantic-settings" },
     { name = "uvicorn" },
+]
+
+[package.optional-dependencies]
+watsonx = [
+    { name = "ibm-watsonx-ai" },
 ]
 
 [package.dev-dependencies]
@@ -434,10 +438,11 @@ dev = [
 requires-dist = [
     { name = "fastapi" },
     { name = "groq", specifier = ">=1.7.0" },
-    { name = "ibm-watsonx-ai" },
+    { name = "ibm-watsonx-ai", marker = "extra == 'watsonx'" },
     { name = "pydantic-settings" },
     { name = "uvicorn" },
 ]
+provides-extras = ["watsonx"]
 
 [package.metadata.requires-dev]
 dev = [
