@@ -32,6 +32,17 @@ def test_order_includes_its_products(toolbox):
     }
 
 
+def test_open_orders_list_the_warehouses_that_can_ship_them(toolbox):
+    records = toolbox.run("search_orders", "{}")["records"]
+    assert {r["order_id"]: r["can_ship_from"] for r in records if "can_ship_from" in r} == {
+        "SO-1003": [],
+        "SO-1004": ["EAST", "WEST"],
+        "SO-1005": ["WEST"],
+        "SO-1007": [],
+        "SO-1008": ["WEST"],
+    }
+
+
 def test_inventory_subtracts_reserved_units(toolbox):
     result = toolbox.run("check_inventory", '{"sku": "CHR-100", "warehouse": "EAST"}')
     record = result["records"][0]

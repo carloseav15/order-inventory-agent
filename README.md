@@ -67,6 +67,38 @@ Other questions to try:
 
 ### Response
 
+This is a real answer from `openai/gpt-oss-120b` to "Can we fulfill order SO-1005 from a single warehouse?":
+
+```json
+{
+  "outcome": "answered",
+  "answer": "Yes, order SO-1005 can be fulfilled from a single warehouse—its “can_ship_from” list shows only **WEST** can supply the entire order.",
+  "sources": [
+    {
+      "order_id": "SO-1005",
+      "customer": "Driftwood Suites",
+      "status": "processing",
+      "ordered_on": "2026-12-05",
+      "promised_on": "2026-12-18",
+      "delay_reason": null,
+      "items": [
+        {"sku": "CHR-100", "product": "Cypress Patio Chair", "quantity": 12},
+        {"sku": "TBL-200", "product": "Cypress Dining Table", "quantity": 2}
+      ],
+      "can_ship_from": ["WEST"]
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "search_orders",
+      "arguments": "{\"order_id\":\"SO-1005\"}",
+      "matches": 1,
+      "error": null
+    }
+  ]
+}
+```
+
 | Field | Meaning |
 |---|---|
 | `outcome` | `answered`, `no_data`, `no_lookup` or `unverified` |
@@ -83,8 +115,14 @@ uv run ruff check .
 
 The tests replace the model with a scripted one, so they need no API key, network or credits. They cover the queries, the agent loop, the answer check, the Groq connection and the API errors. They do not measure how well a real model picks tools or words its answers.
 
+## What testing with a real model changed
+
+- **Hidden IDs:** the model wrote some IDs with a typographic hyphen, so the check rejected correct answers. The code now normalizes those characters first.
+- **Wrong reasoning from correct data:** the model read the stock correctly but concluded that SO-1005 could not ship from one warehouse. It can. The query now calculates `can_ship_from`, so the model only has to report it.
+
 ## Design choices
 
+- **Code does the calculations that matter.** Available stock, low stock and `can_ship_from` come from SQL, not from the model.
 - **The model never writes SQL.** It can only fill in typed filters for two fixed queries.
 - **The database is opened as read-only.** Even a faulty query could not change data.
 - **Unsupported answers are not shown.** If nothing was looked up or nothing matched, the user gets a fixed message instead of the model's text.
@@ -94,9 +132,10 @@ The tests replace the model with a scripted one, so they need no API key, networ
 
 ## Limits
 
-- The answer check confirms that the IDs are real. It does not confirm every number or statement, so `sources` is returned for comparison.
+- The answer check confirms that the IDs are real. It does not confirm every number or conclusion, so `sources` is returned for comparison.
 - Each question is independent. The agent does not remember earlier ones.
 - A lookup returns at most 20 records. The model is told when there are more.
+- It was tried by hand with about 15 different questions. That is not a measure of accuracy.
 - There is no login or rate limiting. Add both before exposing it to a network.
 - SQLite with a small sample stands in for a company database.
 

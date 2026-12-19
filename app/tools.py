@@ -34,7 +34,9 @@ class ToolArguments(BaseModel):
 
 class SearchOrders(ToolArguments):
     """Search customer orders. Combine filters to narrow the results; omit those not needed.
-    Returns status, dates, delay reason and the products in each order."""
+    Returns status, dates, delay reason and the products in each order. For processing and
+    delayed orders, 'can_ship_from' lists every warehouse that alone has enough available
+    stock for the whole order; an empty list means no single warehouse does."""
 
     order_id: str | None = Field(None, description="Exact order ID, for example SO-1001")
     customer: str | None = Field(None, description="Full or partial customer name")
@@ -60,7 +62,14 @@ SELECT o.order_id, o.customer, o.status, o.ordered_on, o.promised_on, o.delay_re
        (SELECT json_group_array(json_object(
                    'sku', l.sku, 'product', p.name, 'quantity', l.quantity))
           FROM order_lines l JOIN products p USING (sku)
-         WHERE l.order_id = o.order_id) AS items
+         WHERE l.order_id = o.order_id) AS items,
+       (SELECT json_group_array(w.warehouse)
+          FROM (SELECT DISTINCT warehouse FROM inventory ORDER BY warehouse) w
+         WHERE NOT EXISTS (
+                   SELECT 1 FROM order_lines l
+                     LEFT JOIN inventory i ON i.sku = l.sku AND i.warehouse = w.warehouse
+                    WHERE l.order_id = o.order_id
+                      AND coalesce(i.on_hand - i.reserved, 0) < l.quantity)) AS can_ship_from
   FROM orders o
  WHERE (:order_id IS NULL OR o.order_id = upper(:order_id))
    AND (:customer IS NULL OR instr(lower(o.customer), lower(:customer)) > 0)
@@ -128,7 +137,12 @@ class Toolbox:
 
     def _search_orders(self, arguments: dict) -> list[dict]:
         records = self._select(ORDERS_QUERY, arguments)
-        return [{**record, "items": json.loads(record["items"])} for record in records]
+        for record in records:
+            record["items"] = json.loads(record["items"])
+            warehouses = json.loads(record.pop("can_ship_from"))
+            if record["status"] in ("processing", "delayed"):
+                record["can_ship_from"] = warehouses
+        return records
 
     def _check_inventory(self, arguments: dict) -> list[dict]:
         records = self._select(INVENTORY_QUERY, arguments)

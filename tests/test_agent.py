@@ -84,3 +84,13 @@ def test_loop_stops_if_the_model_never_answers(toolbox):
     model = ScriptedModel(*[calls(("search_orders", {}))] * (MAX_MODEL_CALLS + 1))
     assert Agent(model, toolbox).ask("List the orders").outcome == "unverified"
     assert len(model.requests) == MAX_MODEL_CALLS
+
+
+def test_typographic_hyphens_do_not_hide_ids(toolbox):
+    lookup = calls(("search_orders", {"order_id": "SO-1002"}))
+
+    result = Agent(ScriptedModel(lookup, says("SO\u20111002 has\u202fshipped.")), toolbox).ask("?")
+    assert (result.outcome, result.answer) == ("answered", "SO-1002 has shipped.")
+
+    wrong = says("SO\u20114242 has shipped, like SO-1002.")
+    assert Agent(ScriptedModel(lookup, wrong, wrong), toolbox).ask("?").outcome == "unverified"

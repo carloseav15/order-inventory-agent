@@ -32,6 +32,11 @@ UNVERIFIED = "I found related records but could not produce an answer that I can
 
 ID_PATTERN = re.compile(r"\b[A-Z]{2,3}-\d+\b")
 
+# Some models write typographic hyphens and spaces, which would hide an ID from the check.
+PLAIN_CHARACTERS = str.maketrans(
+    {"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u00a0": " ", "\u202f": " "}
+)
+
 
 class ToolCall(BaseModel):
     tool: str
@@ -91,7 +96,7 @@ class Agent:
             if not records:
                 return AgentAnswer(outcome="no_data", answer=NO_DATA, sources=[], tool_calls=trace)
 
-            answer = (message.get("content") or "").strip()
+            answer = (message.get("content") or "").translate(PLAIN_CHARACTERS).strip()
             if sources := find_sources(answer, question, records):
                 return AgentAnswer(
                     outcome="answered", answer=answer, sources=sources, tool_calls=trace
