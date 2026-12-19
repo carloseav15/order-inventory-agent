@@ -1,6 +1,7 @@
 """Settings, read from environment variables or a local .env file."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -9,6 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    llm_provider: Literal["groq", "watsonx"] = "groq"
+    groq_api_key: SecretStr = SecretStr("")
+    groq_model_id: str = "openai/gpt-oss-120b"
     watsonx_api_key: SecretStr = SecretStr("")
     watsonx_project_id: str = ""
     watsonx_url: str = "https://us-south.ml.cloud.ibm.com"
@@ -16,5 +20,13 @@ class Settings(BaseSettings):
     database_path: Path = Path("demo.db")
 
     @property
-    def watsonx_ready(self) -> bool:
-        return bool(self.watsonx_api_key.get_secret_value() and self.watsonx_project_id)
+    def missing_credentials(self) -> list[str]:
+        """Names of the variables the chosen provider still needs."""
+        required = {
+            "groq": {"GROQ_API_KEY": self.groq_api_key.get_secret_value()},
+            "watsonx": {
+                "WATSONX_API_KEY": self.watsonx_api_key.get_secret_value(),
+                "WATSONX_PROJECT_ID": self.watsonx_project_id,
+            },
+        }[self.llm_provider]
+        return [name for name, value in required.items() if not value]

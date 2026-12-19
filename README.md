@@ -1,6 +1,6 @@
 # Order and Inventory Agent
 
-A small AI agent that answers questions about orders and stock by looking them up in a database. It is written in Python with FastAPI and uses IBM watsonx.ai for the language model.
+A small AI agent that answers questions about orders and stock by looking them up in a database. It is written in Python with FastAPI. The language model runs on Groq by default, and a connection to IBM watsonx.ai is included as an alternative.
 
 > Which orders are delayed because we are waiting for stock?
 
@@ -14,7 +14,7 @@ All data is invented. Harbor & Pine Supply is a fictional wholesaler, and this i
 flowchart LR
     U[Question] --> API[FastAPI /ask]
     API --> A[Agent loop]
-    A <--> M[watsonx model]
+    A <--> M[Language model]
     A --> T[Read-only tools]
     T --> D[(SQLite)]
     A --> C{Answer traceable to records?}
@@ -29,7 +29,7 @@ flowchart LR
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and an IBM watsonx.ai project.
+You need [uv](https://docs.astral.sh/uv/) and an API key from [Groq](https://console.groq.com/keys).
 
 ```bash
 uv sync
@@ -38,14 +38,17 @@ uv run python -m app.seed
 uv run uvicorn app.main:app
 ```
 
-Before starting the server, fill in `.env`:
+Before starting the server, set `GROQ_API_KEY` in `.env`.
+
+To use watsonx instead, set `LLM_PROVIDER=watsonx` and fill in these values:
 
 | Variable | Where to find it |
 |---|---|
 | `WATSONX_API_KEY` | IBM Cloud, under Access (IAM), API keys |
 | `WATSONX_PROJECT_ID` | Your watsonx project, Manage tab, General page |
 | `WATSONX_URL` | The address for your project's region |
-| `WATSONX_MODEL_ID` | Optional. It must be a model that supports tool calling |
+
+The watsonx connection is written against the official SDK but has not been tested with a live account yet. Any model you choose must support tool calling.
 
 Open <http://127.0.0.1:8000/docs> to try it in the browser, or use the command line:
 
@@ -78,7 +81,7 @@ uv run pytest
 uv run ruff check .
 ```
 
-The tests replace the model with a scripted one, so they need no API key, network or credits. They cover the queries, the agent loop, the answer check and the API errors. They do not measure how well a real model picks tools or words its answers.
+The tests replace the model with a scripted one, so they need no API key, network or credits. They cover the queries, the agent loop, the answer check, the Groq connection and the API errors. They do not measure how well a real model picks tools or words its answers.
 
 ## Design choices
 
@@ -86,7 +89,7 @@ The tests replace the model with a scripted one, so they need no API key, networ
 - **The database is opened as read-only.** Even a faulty query could not change data.
 - **Unsupported answers are not shown.** If nothing was looked up or nothing matched, the user gets a fixed message instead of the model's text.
 - **The loop has a limit.** A question can use at most six model calls, which also limits its cost.
-- **The provider is isolated.** Only `app/llm.py` uses the watsonx SDK.
+- **The provider can be changed.** Only `app/llm.py` knows about Groq and watsonx. The rest of the code does not depend on either.
 - **No agent framework.** With two tools, a short loop is easier to read, test and explain.
 
 ## Limits
@@ -111,6 +114,6 @@ The tests replace the model with a scripted one, so they need no API key, networ
 | `app/main.py` | HTTP API |
 | `app/agent.py` | Agent loop and answer check |
 | `app/tools.py` | The two tools and their queries |
-| `app/llm.py` | watsonx connection |
+| `app/llm.py` | Groq and watsonx connections |
 | `app/config.py` | Settings |
 | `app/seed.py` | Invented data |

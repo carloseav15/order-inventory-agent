@@ -10,7 +10,7 @@ from tests.conftest import ScriptedModel, calls, says
 @pytest.fixture
 def client(database):
     settings = Settings(
-        _env_file=None, watsonx_api_key="", watsonx_project_id="", database_path=database
+        _env_file=None, llm_provider="groq", groq_api_key="", database_path=database
     )
     app.dependency_overrides[get_settings] = lambda: settings
     yield TestClient(app)
@@ -37,8 +37,8 @@ def test_question_length_is_checked(client, question):
 def test_missing_credentials_are_explained(client):
     response = client.post("/ask", json={"question": "Any delayed orders?"})
     assert response.status_code == 503
-    assert "WATSONX_API_KEY" in response.json()["detail"]
-    assert client.get("/health").json() == {"database_ready": True, "watsonx_configured": False}
+    assert "GROQ_API_KEY" in response.json()["detail"]
+    assert client.get("/health").json() == {"database_ready": True, "model_configured": False}
 
 
 def test_provider_errors_become_502_without_details(client):

@@ -8,7 +8,7 @@ from app.tools import Toolbox
 
 
 class ScriptedModel:
-    """Stands in for watsonx: returns prepared messages and records what it was sent."""
+    """Stands in for the real model: returns prepared messages and records what it was sent."""
 
     def __init__(self, *replies: dict) -> None:
         self._replies = list(replies)

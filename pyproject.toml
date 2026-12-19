@@ -9,6 +9,7 @@ dependencies = [
     "uvicorn",
     "pydantic-settings",
     "ibm-watsonx-ai",
+    "groq>=1.7.0",
 ]
 
 [dependency-groups]

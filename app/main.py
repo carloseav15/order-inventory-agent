@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.agent import Agent, AgentAnswer
 from app.config import Settings
-from app.llm import ChatModel, ModelUnavailable, WatsonxModel
+from app.llm import ChatModel, ModelUnavailable, connect
 from app.tools import Toolbox
 
 app = FastAPI(
@@ -29,17 +29,17 @@ def get_settings() -> Settings:
 
 
 @lru_cache
-def _watsonx_model() -> WatsonxModel:
-    return WatsonxModel(get_settings())
+def _connected_model() -> ChatModel:
+    return connect(get_settings())
 
 
 def get_model(settings: Annotated[Settings, Depends(get_settings)]) -> ChatModel:
-    if not settings.watsonx_ready:
-        raise HTTPException(503, "Set WATSONX_API_KEY and WATSONX_PROJECT_ID in .env first.")
+    if missing := settings.missing_credentials:
+        raise HTTPException(503, f"Set {' and '.join(missing)} in .env first.")
     try:
-        return _watsonx_model()
+        return _connected_model()
     except ModelUnavailable as error:
-        raise HTTPException(502, "Could not connect to watsonx. See the server log.") from error
+        raise HTTPException(502, "Could not connect to the model. See the server log.") from error
 
 
 def get_toolbox(settings: Annotated[Settings, Depends(get_settings)]) -> Toolbox:
@@ -53,7 +53,7 @@ def health(settings: Annotated[Settings, Depends(get_settings)]) -> dict[str, bo
     """Report whether the server has what it needs. Does not call the model."""
     return {
         "database_ready": settings.database_path.is_file(),
-        "watsonx_configured": settings.watsonx_ready,
+        "model_configured": not settings.missing_credentials,
     }
 
 
@@ -67,4 +67,4 @@ def ask(
     try:
         return Agent(model, toolbox).ask(body.question)
     except ModelUnavailable as error:
-        raise HTTPException(502, "The watsonx request failed. See the server log.") from error
+        raise HTTPException(502, "The model request failed. See the server log.") from error
