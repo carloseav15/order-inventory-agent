@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.limits import UsageLimiter
-from app.llm import ModelUnavailable
+from app.llm import ModelUnavailable, QuotaUsedUp
 from app.main import app, get_limiter, get_model, get_settings
 from tests.conftest import ScriptedModel, calls, says
 
@@ -71,3 +71,14 @@ def test_home_page_and_its_files_are_served(client):
     for path in ("/static/style.css", "/static/app.js"):
         assert path in page.text
         assert client.get(path).status_code == 200
+
+
+def test_used_up_quota_is_explained(client):
+    class NoQuota:
+        def chat(self, messages, tools):
+            raise QuotaUsedUp
+
+    app.dependency_overrides[get_model] = NoQuota
+    response = client.post("/ask", json={"question": "Any delayed orders?"})
+    assert response.status_code == 503
+    assert "quota" in response.json()["detail"]

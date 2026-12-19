@@ -52,7 +52,7 @@ class CheckInventory(ToolArguments):
     reorder point."""
 
     sku: str | None = Field(None, description="Exact product SKU, for example CHR-100")
-    product_name: str | None = Field(None, description="Full or partial product name")
+    product_name: str | None = Field(None, description="Full or partial product name, in English")
     warehouse: Literal["EAST", "WEST"] | None = Field(None, description="Warehouse code")
     low_stock_only: bool | None = Field(None, description="True to list only low-stock items")
 

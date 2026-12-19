@@ -1,5 +1,7 @@
 # Order and Inventory Agent
 
+**[Try the live demo](https://order-inventory-agent.vercel.app)**
+
 A small AI agent that answers questions about orders and stock by looking them up in a database. It is written in Python with FastAPI. The language model runs on Groq by default, and a connection to IBM watsonx.ai is included as an alternative.
 
 > Which orders are delayed because we are waiting for stock?
@@ -119,6 +121,8 @@ The tests replace the model with a scripted one, so they need no API key, networ
 
 - **Hidden IDs:** the model wrote some IDs with a typographic hyphen, so the check rejected correct answers. The code now normalizes those characters first.
 - **Wrong reasoning from correct data:** the model read the stock correctly but concluded that SO-1005 could not ship from one warehouse. It can. The query now calculates `can_ship_from`, so the model only has to report it.
+- **Questions in Spanish:** the model searched for "linternas" in an English catalog and found nothing. The prompt now tells it to translate product names first.
+- **Daily quota:** testing used up the free plan's 100 requests a day for the main model. A second model now takes over, and the page explains when both run out.
 
 ## Design choices
 
@@ -136,8 +140,9 @@ The tests replace the model with a scripted one, so they need no API key, networ
 - The answer check confirms that the IDs are real. It does not confirm every number or conclusion, so `sources` is returned for comparison.
 - Each question is independent. The agent does not remember earlier ones.
 - A lookup returns at most 20 records. The model is told when there are more.
-- It was tried by hand with about 15 different questions. That is not a measure of accuracy.
+- It was tried by hand with about 20 different questions, in English and Spanish. That is not a measure of accuracy.
 - There is no login. Each visitor can ask 15 questions an hour, and everyone together 60 a day. Change this with `QUESTIONS_PER_VISITOR_HOUR` and `QUESTIONS_PER_DAY`.
+- The live demo runs on Groq's free plan, so it can run out of quota on a busy day.
 - Those counts are kept in memory. They reset on restart and are not shared between server instances, so the provider's own quota is the final limit.
 - Behind a proxy, visitors are only told apart if `TRUST_FORWARDED_FOR=true`. Use it only if the proxy sets that header itself.
 - SQLite with a small sample stands in for a company database.
@@ -161,3 +166,7 @@ The tests replace the model with a scripted one, so they need no API key, networ
 | `app/llm.py` | Groq and watsonx connections |
 | `app/config.py` | Settings |
 | `app/seed.py` | Invented data |
+
+## Deployment
+
+The demo runs on Vercel, which detects the FastAPI app and creates the database during the build. It needs two environment variables: `GROQ_API_KEY`, stored as a secret, and `TRUST_FORWARDED_FOR=true`.

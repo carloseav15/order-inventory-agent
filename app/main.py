@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from app.agent import Agent, AgentAnswer
 from app.config import Settings
 from app.limits import LimitReached, UsageLimiter
-from app.llm import ChatModel, ModelUnavailable, connect
+from app.llm import ChatModel, ModelUnavailable, QuotaUsedUp, connect
 from app.tools import Toolbox
 
 STATIC = Path(__file__).parent / "static"
@@ -99,5 +99,9 @@ def ask(
         ) from limit
     try:
         return Agent(model, toolbox).ask(body.question)
+    except QuotaUsedUp as error:
+        raise HTTPException(
+            503, "The demo has used its free AI quota for now. Please try again later."
+        ) from error
     except ModelUnavailable as error:
         raise HTTPException(502, "The model request failed. See the server log.") from error

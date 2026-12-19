@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     llm_provider: Literal["groq", "watsonx"] = "groq"
     groq_api_key: SecretStr = SecretStr("")
     groq_model_id: str = "openai/gpt-oss-120b"
+    # Used when the main model fails or has no quota left. Leave empty to turn it off.
+    groq_fallback_model_id: str = "openai/gpt-oss-20b"
     watsonx_api_key: SecretStr = SecretStr("")
     watsonx_project_id: str = ""
     watsonx_url: str = "https://us-south.ml.cloud.ibm.com"
