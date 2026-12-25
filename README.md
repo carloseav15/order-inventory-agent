@@ -2,6 +2,8 @@
 
 **[Try the live demo](https://order-inventory-agent.vercel.app)**
 
+[![Checks](https://github.com/carloseav15/order-inventory-agent/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/carloseav15/order-inventory-agent/actions/workflows/checks.yml)
+
 A small AI agent that answers questions about orders and stock by looking them up in a database. It is written in Python with FastAPI. The language model runs on Groq by default, and a connection to IBM watsonx.ai is included as an alternative.
 
 > Which orders are delayed because we are waiting for stock?
@@ -114,6 +116,8 @@ This is a real answer from `openai/gpt-oss-120b` to "Can we fulfill order SO-100
 uv run pytest
 uv run ruff check .
 ```
+
+GitHub Actions runs them on every pull request and every push to `main`.
 
 The tests replace the model with a scripted one, so they need no API key, network or credits. They cover the queries, the agent loop, the answer check, the usage limits, the Groq connection and the API errors. The web page was checked by hand. They do not measure how well a real model picks tools or words its answers.
 
